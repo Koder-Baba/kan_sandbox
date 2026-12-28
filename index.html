@@ -1,11 +1,11 @@
-<html lang="en-us"><script src="https://github.io" type=module id="site" data-python="python3.12" data-LINES=42 data-COLUMNS=132 data-os="vtx,snd,gui" async defer>#<!--
+<html lang="en-us"><script src="https://pygame-web.github.io/cdn/0.9.3/pythons.js" type=module id="site" data-python="python3.12" data-LINES=42 data-COLUMNS=132 data-os="vtx,snd,gui" async defer>#<!--
 
 print("""
 Loading kan_sandbox from kan_sandbox.apk
     Pygbag Version : 0.9.3
     Template Version : 0.9.3
     Python  : 3.12
-    CDN URL : https://github.io
+    CDN URL : https://pygame-web.github.io/cdn/0.9.3/
     Screen  : 1280x720
     Title   : kan_sandbox
     Folder  : kan_sandbox
@@ -23,14 +23,18 @@ from pathlib import Path
 # do not rename
 async def custom_site():
     import embed
-    platform.document.body.style.background = "#0f172a"
+    platform.document.body.style.background = "#7f7f7f"
 
     platform.window.transfer.hidden = true
     platform.window.canvas.style.visibility = "visible"
 
+
     bundle = "kan_sandbox"
-    appdir = Path(f"/data/data/{bundle}")
+
+    # the C or js loader could do that but be explicit.
+    appdir = Path(f"/data/data/{bundle}") # /data/data/kan_sandbox
     appdir.mkdir()
+
 
     # unpack filesystem from compressed archive into work dir
     if platform.window.location.host.find('.itch.zone')>0:
@@ -45,30 +49,49 @@ async def custom_site():
             tar.extractall(path=appdir.as_posix(), filter='tar')
             tar.close()
 
+    # preloader will change to work dir and prepend it to sys.path
     platform.run_main(PyConfig, loaderhome= appdir / "assets", loadermain=None)
 
+
+    # wait preloading complete : that includes images and wasm compilation of bundled modules
     while embed.counter()<0:
         await asyncio.sleep(.1)
 
     main = appdir / "assets" / "main.py"
 
+    # TODO: test for window.webkitAudioContext and block aio loop until gesture if accessing media manager play
+    # before a gesture is recorded ( touch or click )
+
+    # test/wait user media interaction
     if not platform.window.MM.UME:
+
+        # now that apk is mounted we have access to font cache
+        # but we need to fill __file__ that is not yet set
         __import__(__name__).__file__ = main
-        msg  = "Kan Sandbox - Click to Play!"
+
+        # now make a prompt
+        msg  = "🎮 Kan Sandbox - Click to Play!"
         platform.window.infobox.innerText = msg
         print("\n"*4, f"    * Waiting for media user engagement. {msg} *" , "\n"*4)
 
         while not platform.window.MM.UME:
             await asyncio.sleep(.1)
 
+    # start async top level machinery if not started and add a console in any case if requested.
     await TopLevel_async_handler.start_toplevel(platform.shell, console=window.python.config.debug)
 
+    # now that apk is mounted we have access to font cache
+    # but we need to fill __file__/__name__ that are not yet set
     __import__(__name__).__file__ = main
 
+
     def ui_callback(pkg):
-        platform.window.infobox.innerText = f"Loading {pkg}..."
+        platform.window.infobox.innerText = f"installing {pkg}"
 
     await shell.source(main, callback=ui_callback)
+
+    # if you don't reach that step
+    # your main.py has an infinite sync loop somewhere !
 
     platform.window.infobox.style.display = "none"
     platform.window.config.gui_divider = 1
@@ -79,12 +102,46 @@ async def custom_site():
 
 asyncio.run( custom_site() )
 
+
+
+
+
+
+
+
+
+
+
+
 # BEGIN BLOCK
+#
+# now this is the html part you can (and should) customize
+# It is not mandatory : pygame-script when it reads the first line (also called
+# shebang ) of above code create absolute minimal widget set
+# required for running with default rules
+#
+# do not alter that comment block it is separating python code from html code
 # =============================================================================
 # --></script><head><!--
 //=============================================================================
+//
+//
+//
+//
+//
+//
+//
+
+    {%- if cookiecutter.comment != "" -%}
+{{cookiecutter.comment}}
+    {% endif %}
+
 --><script type="application/javascript">
 // END BLOCK
+
+
+
+// this dict is available under PyConfig.config from __main__
 
 config = {
     xtermjs : "1" ,
@@ -92,12 +149,12 @@ config = {
     user_canvas : 0,
     user_canvas_managed : 0,
     gui_divider : 2,
-    ume_block : 0,
+    ume_block : 1,
     can_close : 0,
     archive : "kan_sandbox",
     gui_debug : 2,
-    cdn : "https://github.io",
-    autorun : 1,
+    cdn : "https://pygame-web.github.io/cdn/0.9.3/",
+    autorun : 0,
     PYBUILD : "3.12",
     fb_ar   :  1.77,
     fb_width : "1280",
@@ -106,6 +163,17 @@ config = {
 
 function show_infobox() {
     infobox.style.display = "block";
+
+    // Measure box
+    const w = infobox.offsetWidth;
+    const h = infobox.offsetHeight;
+
+    // Center in viewport
+    const left = (window.innerWidth - w) / 2;
+    const top = (window.innerHeight - h) / 2;
+
+    infobox.style.left = left + "px";
+    infobox.style.top = top + "px";
 }
 
 </script>
@@ -118,6 +186,7 @@ function show_infobox() {
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes"/>
 
+
     <link rel="icon" type="image/png" href="favicon.png" sizes="16x16">
 
     <style>
@@ -127,7 +196,7 @@ function show_infobox() {
             margin-top: 20px;
             margin-left: 30px;
             font-weight: bold;
-            color: #94a3b8;
+            color: rgb(120, 120, 120);
         }
 
         #progress {
@@ -135,46 +204,30 @@ function show_infobox() {
             width: 300px;
         }
 
-        #infobox {
+                #infobox {
             position: fixed;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: #1e293b;
-            color: #f8fafc;
+            background: #111827;
+            color: #f9fafb;
             font-family: 'Segoe UI', sans-serif;
             font-size: 18px;
             font-weight: 600;
             padding: 16px 32px;
-            border-radius: 12px;
-            border: 1px solid #334155;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            border: 1px solid #374151;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
             cursor: pointer;
             z-index: 999999;
-            text-align: center;
         }
+
 
         body {
             font-family: arial;
             margin: 0;
-            padding: 0;
-            background-color: #0f172a;
-            overflow: hidden;
-        }
-
-        canvas.emscripten {
-            border: 0px none;
-            background-color: transparent;
-            width: 100%;
-            height: 100%;
-            z-index: 5;
-            padding: 0;
-            margin: 0 auto;
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            left: 0;
-            right: 0;
+            padding: none;
+            background-color:powderblue;
         }
 
         .topright{
@@ -209,18 +262,30 @@ function show_infobox() {
         }
     </style>
 
-    <script src="https://github.io"></script>
+    <script>
+/*
+        if (navigator.serviceWorker)
+            navigator.serviceWorker.register("https://pygame-web.github.io/cdn/0.9.3/pygbag0.9.3.js")
+        else
+            console.warn("Service workers not supported")
+*/
+    </script>
+
+    <script src="https://pygame-web.github.io/cdn/0.9.3//browserfs.min.js"></script>
 
 </head>
 
 <body>
 
     <div id="transfer" align=center>
+<!--        <div class="spinner" id='spinner'></div> -->
         <div class="emscripten" id="status">Downloading...</div>
         <div class="emscripten">
             <progress value="0" max="100" id="progress"></progress>
         </div>
     </div>
+
+
 
     <canvas class="emscripten" id="canvas"
 width="1px"
@@ -234,11 +299,11 @@ height="720px"
     oncontextmenu="event.preventDefault()" tabindex=1 hidden>
     </canvas>
 
-    <div id="infobox">Loading Kan Sandbox...</div>
+    <div id="infobox">Loading, please wait ...</div>
 
     <div id=html></div>
 
-    <div id=crt class=bottomright >
+    <div id=crt  class=bottomright >
 
         <div id="system" hidden>
             <div class="button-container">
@@ -276,12 +341,13 @@ frameborder="1"
                 mozallowfullscreen="true"
                 sandbox="allow-same-origin allow-top-navigation allow-scripts allow-pointer-lock"
                 allow="autoplay; fullscreen *; geolocation; microphone; camera; midi; monetization; xr-spatial-tracking; gamepad; gyroscope; accelerometer; xr; cross-origin-isolated"
-                src="https://github.io"
+                src="https://pygame-web.github.io/cdn/0.9.3/empty.html"
                 scrolling="yes">
             </iframe>
         </div>
 
     </div>
+
 
     <div id="dlg" hidden>
         <input type="file" id="dlg_multifile" multiple accept="image/*">
@@ -299,6 +365,8 @@ frameborder="1"
     }
 
     async function custom_onload(debug_hidden) {
+        // this is called before anything python is loaded
+        // make your js customization here
         console.log(__FILE__, "custom_onload")
 
         pyconsole.hidden = debug_hidden
@@ -311,14 +379,20 @@ frameborder="1"
     }
 
     function custom_prerun(){
+        // no python main and no (MEMFS + VFS) yet.
         console.log(__FILE__, "custom_prerun")
+
     }
 
     function custom_postrun(){
+        // python main and no VFS filesystem yet.
         console.log(__FILE__, "custom_postrun")
+
     }
 
     function debug() {
+        // allow to gain access to dev tools from js console
+        // but only on desktop. difficult to reach when in iframe
         python.config.debug = true
         custom_onload(false)
         Module.PyRun_SimpleString("shell.uptime()")
@@ -330,7 +404,8 @@ frameborder="1"
     }
 
     function info_online(url) {
-        fetch( url )
+        // display info about current APK
+        fetch( url /*, options */)
             .then((response) => response.text())
             .then((html) => {
                 info_inline(html);
