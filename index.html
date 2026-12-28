@@ -52,15 +52,21 @@ async def custom_site():
 
     main = appdir / "assets" / "main.py"
 
-    # Click screen bypass karne ke liye UME check ko skip kiya gaya hai
-    __import__(__name__).__file__ = main
+    if not platform.window.MM.UME:
+        __import__(__name__).__file__ = main
+        msg  = "Kan Sandbox - Click to Play!"
+        platform.window.infobox.innerText = msg
+        print("\n"*4, f"    * Waiting for media user engagement. {msg} *" , "\n"*4)
+
+        while not platform.window.MM.UME:
+            await asyncio.sleep(.1)
 
     await TopLevel_async_handler.start_toplevel(platform.shell, console=window.python.config.debug)
 
     __import__(__name__).__file__ = main
 
     def ui_callback(pkg):
-        pass
+        platform.window.infobox.innerText = f"Loading {pkg}..."
 
     await shell.source(main, callback=ui_callback)
 
@@ -99,8 +105,7 @@ config = {
 }
 
 function show_infobox() {
-    // Loading box ko hidden rakhne ke liye
-    infobox.style.display = "none";
+    infobox.style.display = "block";
 }
 
 </script>
@@ -117,15 +122,36 @@ function show_infobox() {
 
     <style>
         #status {
-            display: none;
+            display: inline-block;
+            vertical-align: top;
+            margin-top: 20px;
+            margin-left: 30px;
+            font-weight: bold;
+            color: #94a3b8;
         }
 
         #progress {
-            display: none;
+            height: 20px;
+            width: 300px;
         }
 
         #infobox {
-            display: none !important;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #1e293b;
+            color: #f8fafc;
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 18px;
+            font-weight: 600;
+            padding: 16px 32px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            cursor: pointer;
+            z-index: 999999;
+            text-align: center;
         }
 
         body {
@@ -189,8 +215,8 @@ function show_infobox() {
 
 <body>
 
-    <div id="transfer" align=center hidden>
-        <div class="emscripten" id="status"></div>
+    <div id="transfer" align=center>
+        <div class="emscripten" id="status">Downloading...</div>
         <div class="emscripten">
             <progress value="0" max="100" id="progress"></progress>
         </div>
@@ -208,7 +234,7 @@ height="720px"
     oncontextmenu="event.preventDefault()" tabindex=1 hidden>
     </canvas>
 
-    <div id="infobox" style="display:none;"></div>
+    <div id="infobox">Loading Kan Sandbox...</div>
 
     <div id=html></div>
 
